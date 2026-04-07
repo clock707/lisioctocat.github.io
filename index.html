@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>钟表型号图库搜索引擎 | 型号分组标注</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        body {
+            background-color: #f5f7fa;
+            min-height: 100vh;
+        }
+
+        .header {
+            background: #fff;
+            padding: 20px 16px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+            position: sticky;
+            top: 0;
+            z-index: 99;
+        }
+
+        .header h1 {
+            text-align: center;
+            color: #222;
+            font-size: 1.4rem;
+            margin-bottom: 16px;
+            font-weight: 600;
+        }
+
+        .search-box {
+            max-width: 900px;
+            margin: 0 auto;
+            position: relative;
+        }
+
+        #searchInput {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 1rem;
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        #searchInput:focus {
+            border-color: #0066cc;
+        }
+
+        .search-tip {
+            text-align: center;
+            color: #666;
+            font-size: 0.85rem;
+            margin-top: 8px;
+        }
+
+        .result-count {
+            text-align: right;
+            color: #666;
+            font-size: 0.85rem;
+            margin-top: 8px;
+            padding-right: 4px;
+        }
+
+        .gallery-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            padding: 20px 16px;
+            max-width: 1400px;
+            margin: 0 auto;
+            min-height: 60vh;
+        }
+
+        .group-header {
+            width: 100%;
+            margin: 20px 0 8px 0;
+            padding: 10px 16px;
+            background: linear-gradient(135deg, #eef2ff 0%, #e0e7ff 100%);
+            border-radius: 12px;
+            border-left: 5px solid #0066cc;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+        .group-header:first-of-type {
+            margin-top: 0;
+        }
+        .group-title {
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #1e40af;
+            letter-spacing: 1px;
+        }
+        .group-title span {
+            background: #0066cc;
+            color: white;
+            font-size: 0.85rem;
+            font-weight: normal;
+            padding: 2px 10px;
+            border-radius: 30px;
+            margin-left: 12px;
+        }
+        .group-sub {
+            font-size: 0.75rem;
+            color: #4b5563;
+            margin-top: 4px;
+        }
+
+        .card {
+            width: calc(50% - 8px);
+            background: #fff;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            overflow: hidden;
+            transition: transform 0.2s;
+        }
+        .card:active {
+            transform: scale(0.98);
+        }
+        .card.hide {
+            display: none;
+        }
+
+        .img-wrapper {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #f8f9fa;
+            overflow: hidden;
+        }
+        .img-wrapper img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            cursor: pointer;
+            transition: transform 0.3s;
+        }
+        .img-wrapper img:hover {
+            transform: scale(1.03);
+        }
+
+        .card-info {
+            padding: 12px 8px;
+            text-align: center;
+        }
+        .card-info p {
+            color: #333;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+        .card-info p span {
+            font-weight: 600;
+            color: #0066cc;
+        }
+
+        .lightbox {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background-color: rgba(0,0,0,0.92);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            padding: 20px;
+        }
+        .lightbox.active {
+            display: flex;
+        }
+        .lightbox-img {
+            max-width: 95%;
+            max-height: 95vh;
+            object-fit: contain;
+            border-radius: 4px;
+        }
+        .lightbox-close {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 40px;
+            height: 40px;
+            line-height: 40px;
+            text-align: center;
+            font-size: 2rem;
+            color: #fff;
+            background: none;
+            border: none;
+            cursor: pointer;
+            z-index: 10000;
+        }
+
+        .no-result-message {
+            width: 100%;
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+            font-size: 1rem;
+        }
+
+        @media (max-width: 768px) {
+            .gallery-container {
+                gap: 10px;
+                padding: 16px 12px;
+            }
+            .card {
+                width: calc(50% - 5px);
+            }
+            .card-info p {
+                font-size: 0.8rem;
+            }
+            .header h1 {
+                font-size: 1.2rem;
+            }
+            .group-title {
+                font-size: 1rem;
+            }
+            .group-title span {
+                font-size: 0.7rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>📷 钟表型号图库搜索引擎</h1>
+        <div class="search-box">
+            <input type="text" id="searchInput" placeholder="请输入序号（如001/419）或型号（如5292/8007）搜索，支持模糊匹配">
+            <p class="search-tip">🏷️ 相同型号已聚合分组 | 型号按字母/数字升序排列 | 组内序号从小到大 | 实时搜索</p>
+            <p class="result-count">共 <span id="totalNum">887</span> 条记录，当前显示 <span id="showNum">887</span> 条</p>
+        </div>
+    </div>
+
+    <div class="gallery-container" id="gallery"></div>
+
+    <div class="lightbox" id="lightbox">
+        <button class="lightbox-close" id="closeBtn">&times;</button>
+        <img src="" alt="放大图片" class="lightbox-img" id="lightboxImg">
+    </div>
+
+    <script>
+        // ======================= 完整序号-型号对照表（已根据用户最新修改指令全面更新） =======================
+        const originalModelData = [
+            {no: "001", code: "5630"},{no: "002", code: "8759"},{no: "003", code: "5630"},{no: "004", code: "8763"},{no: "005", code: "5293N"},
+            {no: "006", code: "5293N"},{no: "007", code: "8537"},{no: "008", code: "8537"},{no: "009", code: "8382"},{no: "010", code: "8382"},
+            {no: "011", code: "8382"},{no: "012", code: "8382"},{no: "013", code: "8382"},{no: "014", code: "8382"},{no: "015", code: "5634"},
+            {no: "016", code: "8763"},{no: "017", code: "5671"},{no: "018", code: "5671"},{no: "019", code: "5671"},{no: "020", code: "5610"},
+            {no: "021", code: "5610"},{no: "022", code: "5610"},{no: "023", code: "5632"},{no: "024", code: "5632"},{no: "025", code: "8007"},
+            {no: "026", code: "8007"},{no: "027", code: "5634"},{no: "028", code: "6116"},{no: "029", code: "8007"},{no: "030", code: "8007"},
+            {no: "031", code: "8007"},{no: "032", code: "8007"},{no: "033", code: "8007"},{no: "034", code: "8007"},{no: "035", code: "8004"},
+            {no: "036", code: "8004"},{no: "037", code: "0116"},{no: "038", code: "8004"},{no: "039", code: "5634"},{no: "040", code: "5012"},
+            {no: "041", code: "8004"},{no: "042", code: "0118"},{no: "043", code: "0118"},{no: "044", code: "8004"},{no: "045", code: "8004"},
+            {no: "046", code: "8003"},{no: "047", code: "8003"},{no: "048", code: "8003"},{no: "049", code: "8003"},{no: "050", code: "8003"},
+            {no: "051", code: "5634"},{no: "052", code: "5012"},{no: "053", code: "8003"},{no: "054", code: "5292"},{no: "055", code: "5292"},
+            {no: "056", code: "5292"},{no: "057", code: "5903"},{no: "058", code: "5292"},{no: "059", code: "8382"},{no: "060", code: "5016"},
+            {no: "061", code: "5016"},{no: "062", code: "5016"},{no: "063", code: "5635"},{no: "064", code: "5012"},{no: "065", code: "5016"},
+            {no: "066", code: "5016"},{no: "067", code: "5128"},{no: "068", code: "5128"},{no: "069", code: "5128"},{no: "070", code: "5128"},
+            {no: "071", code: "5700"},{no: "072", code: "5700"},{no: "073", code: "5700"},{no: "074", code: "5700"},{no: "075", code: "5635"},
+            {no: "076", code: "5012"},{no: "077", code: "5002"},{no: "078", code: "5002"},{no: "079", code: "5002"},{no: "080", code: "5002"},
+            {no: "081", code: "5002"},{no: "082", code: "5637"},{no: "083", code: "5637"},{no: "084", code: "5637"},{no: "085", code: "5637"},
+            {no: "086", code: "5636"},{no: "087", code: "5635"},{no: "088", code: "5012"},{no: "089", code: "5636"},{no: "090", code: "5636"},
+            {no: "091", code: "5636"},{no: "092", code: "5266"},{no: "093", code: "5266"},{no: "094", code: "5266"},{no: "095", code: "5266"},
+            {no: "096", code: "5266"},{no: "097", code: "5261"},{no: "098", code: "5261"},{no: "099", code: "5635"},{no: "100", code: "5012"},
+            {no: "101", code: "5261"},{no: "102", code: "5261"},{no: "103", code: "5004"},{no: "104", code: "5004"},{no: "105", code: "5004"},
+            {no: "106", code: "5004"},{no: "107", code: "5004"},{no: "108", code: "5004"},{no: "109", code: "5302"},{no: "110", code: "5302"},
+            {no: "111", code: "5639"},{no: "112", code: "5012"},{no: "113", code: "5302"},{no: "114", code: "5302"},{no: "115", code: "5302"},
+            {no: "116", code: "8760"},{no: "117", code: "8760"},{no: "118", code: "8760"},{no: "119", code: "5707"},{no: "120", code: "5707"},
+            {no: "121", code: "5707"},{no: "122", code: "5707"},{no: "123", code: "5623"},{no: "124", code: "8759"},{no: "125", code: "5639"},
+            {no: "126", code: "5012"},{no: "127", code: "5707"},{no: "128", code: "5062"},{no: "129", code: "5062"},{no: "130", code: "5062"},
+            {no: "131", code: "5062"},{no: "132", code: "5062"},{no: "133", code: "5616"},{no: "134", code: "5616"},{no: "135", code: "5616"},
+            {no: "136", code: "5616"},{no: "137", code: "5639"},{no: "138", code: "8537"},{no: "139", code: "5616"},{no: "140", code: "5616"},
+            {no: "141", code: "5616"},{no: "142", code: "5616"},{no: "143", code: "5616"},{no: "144", code: "5616"},{no: "145", code: "5249"},
+            {no: "146", code: "5249"},{no: "147", code: "5249"},{no: "148", code: "5249"},{no: "149", code: "5670"},{no: "150", code: "5012"},
+            {no: "151", code: "5249"},{no: "152", code: "5249"},{no: "153", code: "5249"},{no: "154", code: "8756"},{no: "155", code: "8756"},
+            {no: "156", code: "8756"},{no: "157", code: "8756"},{no: "158", code: "5262"},{no: "159", code: "5262"},{no: "160", code: "5262"},
+            {no: "161", code: "5671"},{no: "162", code: "5012"},{no: "163", code: "5012"},{no: "164", code: "5012"},{no: "165", code: "5012"},
+            {no: "166", code: "0228"},{no: "167", code: "0218"},{no: "168", code: "0218"},{no: "169", code: "6218"},{no: "170", code: "5012"},
+            {no: "171", code: "5012"},{no: "172", code: "5293"},{no: "173", code: "5671"},{no: "174", code: "5012"},{no: "175", code: "5293"},
+            {no: "176", code: "8135"},{no: "177", code: "8135"},{no: "178", code: "8135"},{no: "179", code: "8135"},{no: "180", code: "5235"},
+            {no: "181", code: "0227"},{no: "182", code: "0227"},{no: "183", code: "5235"},{no: "184", code: "0228"},{no: "185", code: "5671"},
+            {no: "186", code: "5012"},{no: "187", code: "0228"},{no: "188", code: "0228"},{no: "189", code: "5235"},{no: "190", code: "5235"},
+            {no: "191", code: "5235"},{no: "192", code: "5235"},{no: "193", code: "0264"},{no: "194", code: "0264"},{no: "195", code: "0269"},
+            {no: "196", code: "0269"},{no: "197", code: "5671"},{no: "198", code: "5012"},{no: "199", code: "0269"},{no: "200", code: "0269"},
+            {no: "201", code: "0275"},{no: "202", code: "0275"},{no: "203", code: "0275"},{no: "204", code: "0275"},{no: "205", code: "0279"},
+            {no: "206", code: "0279"},{no: "207", code: "0294"},{no: "208", code: "0294"},{no: "209", code: "5671"},{no: "210", code: "5012"},
+            {no: "211", code: "0294"},{no: "212", code: "0295"},{no: "213", code: "8007"},{no: "214", code: "8004"},{no: "215", code: "P110"},
+            {no: "216", code: "5002"},{no: "217", code: "5002"},{no: "218", code: "5002"},{no: "219", code: "0218"},{no: "220", code: "5003"},
+            {no: "221", code: "5671"},{no: "222", code: "5012"},{no: "223", code: "5003"},{no: "224", code: "5003"},{no: "225", code: "5004"},
+            {no: "226", code: "5004"},{no: "227", code: "5004"},{no: "228", code: "5004"},{no: "229", code: "5004"},{no: "230", code: "5004"},
+            {no: "231", code: "5004"},{no: "232", code: "5004"},{no: "233", code: "5673"},{no: "234", code: "5012"},{no: "235", code: "5006"},
+            {no: "236", code: "5006"},{no: "237", code: "5006"},{no: "238", code: "5006"},{no: "239", code: "5006"},{no: "240", code: "5007"},
+            {no: "241", code: "5007"},{no: "242", code: "5007"},{no: "243", code: "5008"},{no: "244", code: "5008"},{no: "245", code: "5623"},
+            {no: "246", code: "8759"},{no: "247", code: "5675"},{no: "248", code: "5012"},{no: "249", code: "5008"},{no: "250", code: "5009"},
+            {no: "251", code: "5009"},{no: "252", code: "5009"},{no: "253", code: "5011"},{no: "254", code: "5011"},{no: "255", code: "5011"},
+            {no: "256", code: "5011"},{no: "257", code: "5011"},{no: "258", code: "5011"},{no: "259", code: "5675"},{no: "260", code: "5012"},
+            {no: "261", code: "5011"},{no: "262", code: "5011"},{no: "263", code: "5011"},{no: "264", code: "5016"},{no: "265", code: "5016"},
+            {no: "266", code: "5016"},{no: "267", code: "5016"},{no: "268", code: "5016"},{no: "269", code: "5019"},{no: "270", code: "5019"},
+            {no: "271", code: "5707"},{no: "272", code: "5012"},{no: "273", code: "5019"},{no: "274", code: "5019"},{no: "275", code: "5019"},
+            {no: "276", code: "5019"},{no: "277", code: "5019"},{no: "278", code: "5019"},{no: "279", code: "5019"},{no: "280", code: "5021"},
+            {no: "281", code: "5021"},{no: "282", code: "5021"},{no: "283", code: "5707"},{no: "284", code: "5010"},{no: "285", code: "5021"},
+            {no: "286", code: "5021"},{no: "287", code: "5021"},{no: "288", code: "5021"},{no: "289", code: "5021"},{no: "290", code: "5021"},
+            {no: "291", code: "5029"},{no: "292", code: "5029"},{no: "293", code: "5029"},{no: "294", code: "5030"},{no: "295", code: "5708"},
+            {no: "296", code: "5010"},{no: "297", code: "5036"},{no: "298", code: "5036"},{no: "299", code: "5036"},{no: "300", code: "5036"},
+            {no: "301", code: "5036"},{no: "302", code: "5036"},{no: "303", code: "5036"},{no: "304", code: "5050"},{no: "305", code: "5050"},
+            {no: "306", code: "5050"},{no: "307", code: "5709"},{no: "308", code: "5010"},{no: "309", code: "5050"},{no: "310", code: "5050"},
+            {no: "311", code: "5050"},{no: "312", code: "5051"},{no: "313", code: "5051"},{no: "314", code: "5051"},{no: "315", code: "5051"},
+            {no: "316", code: "5053"},{no: "317", code: "5053"},{no: "318", code: "5053"},{no: "319", code: "5673"},{no: "320", code: "5010"},
+            {no: "321", code: "5054"},{no: "322", code: "5054"},{no: "323", code: "5054"},{no: "324", code: "5054"},{no: "325", code: "5055"},
+            {no: "326", code: "5055"},{no: "327", code: "5055"},{no: "328", code: "5601"},{no: "329", code: "5061"},{no: "330", code: "5062"},
+            {no: "331", code: "5673"},{no: "332", code: "8611"},{no: "333", code: "5062"},{no: "334", code: "5128"},{no: "335", code: "5128"},
+            {no: "336", code: "5145"},{no: "337", code: "5145"},{no: "338", code: "8611"},{no: "339", code: "5249"},{no: "340", code: "5249"},
+            {no: "341", code: "5253"},{no: "342", code: "5253"},{no: "343", code: "5263"},{no: "344", code: "5611"},{no: "345", code: "5253"},
+            {no: "346", code: "5253"},{no: "347", code: "5254"},{no: "348", code: "5254"},{no: "349", code: "5254"},{no: "350", code: "5254"},
+            {no: "351", code: "5254"},{no: "352", code: "5254"},{no: "353", code: "5254"},{no: "354", code: "5255"},{no: "355", code: "5263"},
+            {no: "356", code: "8611"},{no: "357", code: "5261"},{no: "358", code: "5261"},{no: "359", code: "5261"},{no: "360", code: "5262"},
+            {no: "361", code: "5262"},{no: "362", code: "5262"},{no: "363", code: "5262"},{no: "364", code: "5262"},{no: "365", code: "5262"},
+            {no: "366", code: "5266"},{no: "367", code: "5623"},{no: "368", code: "8759"},{no: "369", code: "5623"},{no: "370", code: "8611"},
+            {no: "371", code: "5266"},{no: "372", code: "5266"},{no: "373", code: "5266"},{no: "374", code: "5276"},{no: "375", code: "5276"},
+            {no: "376", code: "5276"},{no: "377", code: "5279"},{no: "378", code: "5279"},{no: "379", code: "5279"},{no: "380", code: "5279"},
+            {no: "381", code: "8611"},{no: "382", code: "5279"},{no: "383", code: "5279"},{no: "384", code: "5280"},{no: "385", code: "5280"},
+            {no: "386", code: "5280"},{no: "387", code: "5280"},{no: "388", code: "5288"},{no: "389", code: "5288"},{no: "390", code: "5288"},
+            {no: "391", code: "5292"},{no: "392", code: "5032"},{no: "393", code: "5292"},{no: "394", code: "5292"},{no: "395", code: "5292"},
+            {no: "396", code: "5292"},{no: "397", code: "5292"},{no: "398", code: "5292"},{no: "399", code: "5292"},{no: "400", code: "5292"},
+            {no: "401", code: "5292"},{no: "402", code: "5292"},{no: "403", code: "5032"},{no: "404", code: "5292"},{no: "405", code: "5292"},
+            {no: "406", code: "5292"},{no: "407", code: "5292"},{no: "408", code: "5292"},{no: "409", code: "5293"},{no: "410", code: "5293"},
+            {no: "411", code: "5293"},{no: "412", code: "5293"},{no: "413", code: "5293"},{no: "414", code: "5674"},{no: "415", code: "5293"},
+            {no: "416", code: "5293"},{no: "417", code: "5293"},{no: "418", code: "5032"},{no: "419", code: "5032"},{no: "420", code: "5302"},
+            {no: "421", code: "5302"},{no: "422", code: "5302"},{no: "423", code: "5302"},{no: "424", code: "5302"},{no: "425", code: "5674"},
+            {no: "426", code: "5302"},{no: "427", code: "5302"},{no: "428", code: "5595"},{no: "429", code: "5595"},{no: "430", code: "5595"},
+            {no: "431", code: "5601"},{no: "432", code: "5601"},{no: "433", code: "5601"},{no: "434", code: "5601"},{no: "435", code: "5601"},
+            {no: "436", code: "5674"},{no: "437", code: "5601"},{no: "438", code: "5601"},{no: "439", code: "5601"},{no: "440", code: "5601"},
+            {no: "441", code: "5601"},{no: "442", code: "5601"},{no: "443", code: "5602"},{no: "444", code: "5602"},{no: "445", code: "5602"},
+            {no: "446", code: "5602"},{no: "447", code: "5674"},{no: "448", code: "5602"},{no: "449", code: "5602"},{no: "450", code: "5602"},
+            {no: "451", code: "5602"},{no: "452", code: "5602"},{no: "453", code: "5602"},{no: "454", code: "5602"},{no: "455", code: "5602"},
+            {no: "456", code: "5602"},{no: "457", code: "5602"},{no: "458", code: "8626"},{no: "459", code: "5602"},{no: "460", code: "5602"},
+            {no: "461", code: "5602"},{no: "462", code: "5602"},{no: "463", code: "5603"},{no: "464", code: "5603"},{no: "465", code: "5603"},
+            {no: "466", code: "5603"},{no: "467", code: "5603"},{no: "468", code: "5603"},{no: "469", code: "8626"},{no: "470", code: "5603"},
+            {no: "471", code: "5603"},{no: "472", code: "5603"},{no: "473", code: "5603"},{no: "474", code: "5603"},{no: "475", code: "5603"},
+            {no: "476", code: "5603"},{no: "477", code: "5603"},{no: "478", code: "5603"},{no: "479", code: "5603"},{no: "480", code: "5623"},
+            {no: "481", code: "8760"},{no: "482", code: "8107"},{no: "483", code: "5603"},{no: "484", code: "5603"},{no: "485", code: "5603"},
+            {no: "486", code: "5603"},{no: "487", code: "5603"},{no: "488", code: "5603"},{no: "489", code: "5603"},{no: "490", code: "5603"},
+            {no: "491", code: "5603"},{no: "492", code: "5603"},{no: "493", code: "8107"},{no: "494", code: "5603"},{no: "495", code: "5603"},
+            {no: "496", code: "5603"},{no: "497", code: "5603"},{no: "498", code: "5605"},{no: "499", code: "5605"},{no: "500", code: "5605"},
+            {no: "501", code: "5605"},{no: "502", code: "5605"},{no: "503", code: "5606"},{no: "504", code: "8107"},{no: "505", code: "5606"},
+            {no: "506", code: "5606"},{no: "507", code: "5606"},{no: "508", code: "5606"},{no: "509", code: "5606"},{no: "510", code: "5606"},
+            {no: "511", code: "5607"},{no: "512", code: "5607"},{no: "513", code: "5607"},{no: "514", code: "5607"},{no: "515", code: "8107"},
+            {no: "516", code: "5607"},{no: "517", code: "5607"},{no: "518", code: "5610"},{no: "519", code: "5610"},{no: "520", code: "5611"},
+            {no: "521", code: "5611"},{no: "522", code: "5613"},{no: "523", code: "5616"},{no: "524", code: "5616"},{no: "525", code: "5616"},
+            {no: "526", code: "5250"},{no: "527", code: "5616"},{no: "528", code: "5616"},{no: "529", code: "5616"},{no: "530", code: "5616"},
+            {no: "531", code: "5616"},{no: "532", code: "5616"},{no: "533", code: "5616"},{no: "534", code: "5616"},{no: "535", code: "5616"},
+            {no: "536", code: "5618"},{no: "537", code: "5250"},{no: "538", code: "5618"},{no: "539", code: "5618"},{no: "540", code: "5619"},
+            {no: "541", code: "5619"},{no: "542", code: "5619"},{no: "543", code: "5620"},{no: "544", code: "5620"},{no: "545", code: "5620"},
+            {no: "546", code: "5620"},{no: "547", code: "5622"},{no: "548", code: "8107"},{no: "549", code: "5622"},{no: "550", code: "5622"},
+            {no: "551", code: "5622"},{no: "552", code: "5622"},{no: "553", code: "5622"},{no: "554", code: "5622"},{no: "555", code: "5626"},
+            {no: "556", code: "5626"},{no: "557", code: "5427"},{no: "558", code: "5427"},{no: "559", code: "5003"},{no: "560", code: "5427"},
+            {no: "561", code: "5627"},{no: "562", code: "5627"},{no: "563", code: "5627"},{no: "564", code: "5627"},{no: "565", code: "5627"},
+            {no: "566", code: "5427"},{no: "567", code: "5427"},{no: "568", code: "5627"},{no: "569", code: "5629"},{no: "570", code: "5008"},
+            {no: "571", code: "5629"},{no: "572", code: "5629"},{no: "573", code: "5629"},{no: "574", code: "5629"},{no: "575", code: "5629"},
+            {no: "576", code: "5629"},{no: "577", code: "5629"},{no: "578", code: "5631"},{no: "579", code: "5613"},{no: "580", code: "5631"},
+            {no: "581", code: "5666"},{no: "582", code: "5632"},{no: "583", code: "5632"},{no: "584", code: "5632"},{no: "585", code: "5633"},
+            {no: "586", code: "5633"},{no: "587", code: "5633"},{no: "588", code: "5633"},{no: "589", code: "5633"},{no: "590", code: "5636"},
+            {no: "591", code: "5636"},{no: "592", code: "5623"},{no: "593", code: "8760"},{no: "594", code: "5009"},{no: "595", code: "5636"},
+            {no: "596", code: "5636"},{no: "597", code: "5636"},{no: "598", code: "5637"},{no: "599", code: "5637"},{no: "600", code: "5637"},
+            {no: "601", code: "5638"},{no: "602", code: "5638"},{no: "603", code: "5663"},{no: "604", code: "5663"},{no: "605", code: "5292"},
+            {no: "606", code: "5663"},{no: "607", code: "5663"},{no: "608", code: "5664"},{no: "609", code: "5664"},{no: "610", code: "5664"},
+            {no: "611", code: "5664"},{no: "612", code: "5664"},{no: "613", code: "5664"},{no: "614", code: "5664"},{no: "615", code: "5664"},
+            {no: "616", code: "5292"},{no: "617", code: "5664"},{no: "618", code: "5664"},{no: "619", code: "5664"},{no: "620", code: "5664"},
+            {no: "621", code: "5665"},{no: "622", code: "5665"},{no: "623", code: "5665"},{no: "624", code: "5665"},{no: "625", code: "5665"},
+            {no: "626", code: "5665"},{no: "627", code: "5292"},{no: "628", code: "5666"},{no: "629", code: "5666"},{no: "630", code: "5666"},
+            {no: "631", code: "5666"},{no: "632", code: "5666"},{no: "633", code: "5666"},{no: "634", code: "5666"},{no: "635", code: "5666"},
+            {no: "636", code: "5666"},{no: "637", code: "5671"},{no: "638", code: "5292"},{no: "639", code: "5671"},{no: "640", code: "5673"},
+            {no: "641", code: "5700"},{no: "642", code: "5700"},{no: "643", code: "5700"},{no: "644", code: "5702"},{no: "645", code: "5705"},
+            {no: "646", code: "5712"},{no: "647", code: "5807"},{no: "648", code: "5807"},{no: "649", code: "5292"},{no: "650", code: "5887"},
+            {no: "651", code: "5887"},{no: "652", code: "5888"},{no: "653", code: "5888"},{no: "654", code: "5888"},{no: "655", code: "5888"},
+            {no: "656", code: "5903"},{no: "657", code: "5903"},{no: "658", code: "5903"},{no: "659", code: "5903"},{no: "660", code: "5292"},
+            {no: "661", code: "5903"},{no: "662", code: "5903"},{no: "663", code: "6105"},{no: "664", code: "6106"},{no: "665", code: "6107"},
+            {no: "666", code: "6108"},{no: "667", code: "6109"},{no: "668", code: "6110"},{no: "669", code: "6110"},{no: "670", code: "6110"},
+            {no: "671", code: "5292"},{no: "672", code: "6110"},{no: "673", code: "6112"},{no: "674", code: "6112"},{no: "675", code: "6115"},
+            {no: "676", code: "6115"},{no: "677", code: "6115"},{no: "678", code: "6115"},{no: "679", code: "6117"},{no: "680", code: "6117"},
+            {no: "681", code: "6118"},{no: "682", code: "5292"},{no: "683", code: "6203"},{no: "684", code: "6203"},{no: "685", code: "6203"},
+            {no: "686", code: "6203"},{no: "687", code: "6205"},{no: "688", code: "6206"},{no: "689", code: "6206"},{no: "690", code: "6206"},
+            {no: "691", code: "6206"},{no: "692", code: "6206"},{no: "693", code: "5292"},{no: "694", code: "6206"},{no: "695", code: "6207"},
+            {no: "696", code: "6207"},{no: "697", code: "6207"},{no: "698", code: "6207"},{no: "699", code: "6209"},{no: "700", code: "6209"},
+            {no: "701", code: "6210"},{no: "702", code: "6213"},{no: "703", code: "6213"},{no: "704", code: "5624"},{no: "705", code: "8760"},
+            {no: "706", code: "5292"},{no: "707", code: "6213"},{no: "708", code: "6218"},{no: "709", code: "6218"},{no: "710", code: "6218"},
+            {no: "711", code: "6219"},{no: "712", code: "6219"},{no: "713", code: "6219"},{no: "714", code: "6227"},{no: "715", code: "6227"},
+            {no: "716", code: "6228"},{no: "717", code: "5292"},{no: "718", code: "6228"},{no: "719", code: "6228"},{no: "720", code: "6233"},
+            {no: "721", code: "6233"},{no: "722", code: "6240"},{no: "723", code: "6240"},{no: "724", code: "6246"},{no: "725", code: "6246"},
+            {no: "726", code: "6247"},{no: "727", code: "6247"},{no: "728", code: "5292"},{no: "729", code: "6248"},{no: "730", code: "6248"},
+            {no: "731", code: "6248"},{no: "732", code: "6248"},{no: "733", code: "6262"},{no: "734", code: "6262"},{no: "735", code: "6263"},
+            {no: "736", code: "6263"},{no: "737", code: "6264"},{no: "738", code: "6268"},{no: "739", code: "5292"},{no: "740", code: "6268"},
+            {no: "741", code: "6268"},{no: "742", code: "6268"},{no: "743", code: "6269"},{no: "744", code: "6269"},{no: "745", code: "6269"},
+            {no: "746", code: "6269"},{no: "747", code: "6269"},{no: "748", code: "6272"},{no: "749", code: "6272"},{no: "750", code: "5292"},
+            {no: "751", code: "6272"},{no: "752", code: "6273"},{no: "753", code: "6273"},{no: "754", code: "6273"},{no: "755", code: "6273"},
+            {no: "756", code: "0275"},{no: "757", code: "6275"},{no: "758", code: "6275"},{no: "759", code: "6275"},{no: "760", code: "6275"},
+            {no: "761", code: "5292"},{no: "762", code: "6276"},{no: "763", code: "6277"},{no: "764", code: "6277"},{no: "765", code: "6277"},
+            {no: "766", code: "6277"},{no: "767", code: "6278"},{no: "768", code: "6278"},{no: "769", code: "6290"},{no: "770", code: "6291"},
+            {no: "771", code: "6292"},{no: "772", code: "5292"},{no: "773", code: "6292"},{no: "774", code: "6292"},{no: "775", code: "6293"},
+            {no: "776", code: "6294"},{no: "777", code: "6294"},{no: "778", code: "6294"},{no: "779", code: "6295"},{no: "780", code: "8003"},
+            {no: "781", code: "8003"},{no: "782", code: "8003"},{no: "783", code: "5292"},{no: "784", code: "8003"},{no: "785", code: "8003"},
+            {no: "786", code: "8003"},{no: "787", code: "8003"},{no: "788", code: "8003"},{no: "789", code: "8003"},{no: "790", code: "8003"},
+            {no: "791", code: "8003"},{no: "792", code: "8004"},{no: "793", code: "8004"},{no: "794", code: "5292"},{no: "795", code: "8004"},
+            {no: "796", code: "8004"},{no: "797", code: "8007"},{no: "798", code: "8007"},{no: "799", code: "8007"},{no: "800", code: "8007"},
+            {no: "801", code: "8007"},{no: "802", code: "8007"},{no: "803", code: "8007"},{no: "804", code: "8007"},{no: "805", code: "5292"},
+            {no: "806", code: "8007"},{no: "807", code: "8007"},{no: "808", code: "8018"},{no: "809", code: "8018"},{no: "810", code: "8018"},
+            {no: "811", code: "8019"},{no: "812", code: "8019"},{no: "813", code: "8019"},{no: "814", code: "8019"},{no: "815", code: "8035"},
+            {no: "816", code: "5624"},{no: "817", code: "8760"},{no: "818", code: "5292"},{no: "819", code: "8035"},{no: "820", code: "8035"},
+            {no: "821", code: "8035"},{no: "822", code: "8035"},{no: "823", code: "8035"},{no: "824", code: "8382"},{no: "825", code: "8382"},
+            {no: "826", code: "8382"},{no: "827", code: "8382"},{no: "828", code: "8382"},{no: "829", code: "5254"},{no: "830", code: "8382"},
+            {no: "831", code: "8580"},{no: "832", code: "8626"},{no: "833", code: "8626"},{no: "834", code: "8626"},{no: "835", code: "8626"},
+            {no: "836", code: "8626"},{no: "837", code: "8626"},{no: "838", code: "8627"},{no: "839", code: "8627"},{no: "840", code: "5254"},
+            {no: "841", code: "8627"},{no: "842", code: "8627"},{no: "843", code: "8628"},{no: "844", code: "8628"},{no: "845", code: "8628"},
+            {no: "846", code: "8628"},{no: "847", code: "8672"},{no: "848", code: "8672"},{no: "849", code: "8672"},{no: "850", code: "8672"},
+            {no: "851", code: "5254"},{no: "852", code: "8672"},{no: "853", code: "8672"},{no: "854", code: "8750"},{no: "855", code: "8750"},
+            {no: "856", code: "8750"},{no: "857", code: "8750"},{no: "858", code: "8750"},{no: "859", code: "8750"},{no: "860", code: "8758"},
+            {no: "861", code: "8758"},{no: "862", code: "5254"},{no: "863", code: "8758"},{no: "864", code: "8758"},{no: "865", code: "8758"},
+            {no: "866", code: "8759"},{no: "867", code: "8759"},{no: "868", code: "8759"},{no: "869", code: "8759"},{no: "870", code: "8759"},
+            {no: "871", code: "5254"},{no: "872", code: "5253"},{no: "873", code: "5253"},{no: "874", code: "5253"},{no: "875", code: "5253"},
+            {no: "876", code: "5630"},{no: "877", code: "8760"},{no: "878", code: "5293"},{no: "879", code: "5293"},{no: "880", code: "5293"},
+            {no: "881", code: "5903"},{no: "882", code: "5903"},{no: "883", code: "5903"},{no: "884", code: "5903"},{no: "885", code: "5903"},
+            {no: "886", code: "5293"},{no: "887", code: "5293"}
+        ];
+
+        // ---------- 1. 数据预处理：按型号分组、组内序号升序、型号整体升序 ----------
+        function buildGroupedData(data) {
+            const groupMap = new Map(); // code -> items[]
+            for (const item of data) {
+                if (!groupMap.has(item.code)) groupMap.set(item.code, []);
+                groupMap.get(item.code).push(item);
+            }
+            // 组内按序号数字升序
+            for (const items of groupMap.values()) {
+                items.sort((a, b) => parseInt(a.no) - parseInt(b.no));
+            }
+            // 型号排序
+            const sortedCodes = Array.from(groupMap.keys()).sort((a, b) => a.localeCompare(b));
+            const groups = [];
+            for (const code of sortedCodes) {
+                groups.push({
+                    modelCode: code,
+                    items: groupMap.get(code),
+                    count: groupMap.get(code).length
+                });
+            }
+            return groups;
+        }
+
+        const groupedData = buildGroupedData(originalModelData);
+        const totalItems = originalModelData.length;
+
+        // DOM 元素
+        const gallery = document.getElementById('gallery');
+        const searchInput = document.getElementById('searchInput');
+        const totalNumSpan = document.getElementById('totalNum');
+        const showNumSpan = document.getElementById('showNum');
+        const lightbox = document.getElementById('lightbox');
+        const lightboxImg = document.getElementById('lightboxImg');
+        const closeBtn = document.getElementById('closeBtn');
+
+        // 全局存储当前分组 DOM 元素引用，用于搜索时控制分组标题显隐
+        let groupElements = [];
+
+        // 渲染完整图库（基于分组数据）
+        function renderGallery() {
+            let html = '';
+            for (const group of groupedData) {
+                html += `
+                    <div class="group-header" data-group-code="${group.modelCode}">
+                        <div class="group-title">
+                            📌 型号 ${group.modelCode}
+                            <span>${group.count} 张</span>
+                        </div>
+                        <div class="group-sub">相同型号图片聚合 · 序号从小到大排列</div>
+                    </div>
+                `;
+                for (const item of group.items) {
+                    html += `
+                        <div class="card" data-no="${item.no}" data-code="${item.code}" data-group="${group.modelCode}">
+                            <div class="img-wrapper">
+                                <img src="img${item.no}.jpg" alt="序号${item.no} 型号${item.code}" loading="lazy">
+                            </div>
+                            <div class="card-info">
+                                <p>序号：<span>${item.no}</span></p>
+                                <p>型号：<span>${item.code}</span></p>
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+            gallery.innerHTML = html;
+
+            const noResultDiv = document.createElement('div');
+            noResultDiv.className = 'no-result-message';
+            noResultDiv.id = 'noResultMessage';
+            noResultDiv.style.display = 'none';
+            noResultDiv.innerText = '🔍 未找到匹配的序号/型号，请更换关键词重试';
+            gallery.appendChild(noResultDiv);
+
+            bindImgClick();
+            totalNumSpan.textContent = totalItems;
+            showNumSpan.textContent = totalItems;
+            buildGroupDomMap();
+        }
+
+        function buildGroupDomMap() {
+            groupElements = [];
+            const groupHeaders = document.querySelectorAll('.group-header');
+            for (const header of groupHeaders) {
+                const groupCode = header.getAttribute('data-group-code');
+                const cards = Array.from(document.querySelectorAll(`.card[data-group="${groupCode}"]`));
+                groupElements.push({
+                    headerDiv: header,
+                    cards: cards,
+                    groupCode: groupCode
+                });
+            }
+        }
+
+        function bindImgClick() {
+            const allImgs = document.querySelectorAll('.img-wrapper img');
+            allImgs.forEach(img => {
+                img.addEventListener('click', function(e) {
+                    e.stopPropagation();
+                    lightboxImg.src = this.src;
+                    lightbox.classList.add('active');
+                    document.body.style.overflow = 'hidden';
+                });
+            });
+        }
+
+        function closeLightbox() {
+            lightbox.classList.remove('active');
+            lightboxImg.src = '';
+            document.body.style.overflow = '';
+        }
+
+        function filterGallery(keyword) {
+            const lowerKeyword = keyword.toLowerCase().trim();
+            let visibleCardCount = 0;
+
+            for (const group of groupElements) {
+                let groupHasVisibleCard = false;
+                for (const card of group.cards) {
+                    const no = card.dataset.no.toLowerCase();
+                    const code = card.dataset.code.toLowerCase();
+                    if (lowerKeyword === '' || no.includes(lowerKeyword) || code.includes(lowerKeyword)) {
+                        card.classList.remove('hide');
+                        visibleCardCount++;
+                        groupHasVisibleCard = true;
+                    } else {
+                        card.classList.add('hide');
+                    }
+                }
+                group.headerDiv.style.display = groupHasVisibleCard ? '' : 'none';
+            }
+
+            showNumSpan.textContent = visibleCardCount;
+
+            const noResultEl = document.getElementById('noResultMessage');
+            if (visibleCardCount === 0 && lowerKeyword !== '') {
+                noResultEl.style.display = 'block';
+            } else {
+                noResultEl.style.display = 'none';
+            }
+        }
+
+        function resetAll() {
+            searchInput.value = '';
+            for (const group of groupElements) {
+                group.headerDiv.style.display = '';
+                for (const card of group.cards) {
+                    card.classList.remove('hide');
+                }
+            }
+            showNumSpan.textContent = totalItems;
+            const noResultEl = document.getElementById('noResultMessage');
+            if (noResultEl) noResultEl.style.display = 'none';
+        }
+
+        function init() {
+            renderGallery();
+            searchInput.addEventListener('input', function(e) {
+                const val = e.target.value;
+                if (val.trim() === '') {
+                    resetAll();
+                } else {
+                    filterGallery(val);
+                }
+            });
+            closeBtn.addEventListener('click', closeLightbox);
+            lightbox.addEventListener('click', function(e) {
+                if (e.target === lightbox) closeLightbox();
+            });
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape' && lightbox.classList.contains('active')) closeLightbox();
+            });
+        }
+
+        init();
+    </script>
+</body>
+</html>
